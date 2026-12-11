@@ -3,8 +3,13 @@ import {get} from 'node:https';
 import {randomUUID} from 'node:crypto';
 import remotePolicy from './_safe-remote-image.js';
 
-function fail(message, statusCode = 422) {
-  return Object.assign(new Error(message), {statusCode});
+function fail(message, statusCode = 422, code) {
+  return Object.assign(new Error(message), {statusCode, code});
+}
+
+async function runStage(action, message, status, code) {
+  try { return await action(); }
+  catch { throw fail(message, status, code); }
 }
 
 export async function collectSite(value, env = process.env, allowedHosts) {
@@ -16,19 +21,22 @@ export async function collectSite(value, env = process.env, allowedHosts) {
     throw fail('수집이 허용된 공개 HTTPS 호스트를 사용해 주세요.');
   }
   url.hash = '';
-  const addresses = await lookup(url.hostname, {all:true});
+  const addresses = await runStage(() => lookup(url.hostname, {all:true}),
+    '대상 호스트의 DNS 주소를 확인하지 못했습니다.', 502, 'V4_DNS_FAILED');
   if (!addresses.length || addresses.some(item => !remotePolicy.isPublicIpAddress(item.address))) {
     throw fail('공개 네트워크 주소만 수집할 수 있습니다.');
   }
   const address = addresses.find(item => item.family === 4) || addresses[0];
   const signal = AbortSignal.timeout(22000);
   let requests = 0;
-  const {chromium} = await import('playwright');
-  const browser = await chromium.launch({
-    headless:true,
-    timeout:8000,
-    executablePath:env.PROMO_V4_CHROMIUM_PATH || undefined
-  });
+  const browser = await runStage(async () => {
+    const {chromium} = await import('playwright');
+    return chromium.launch({
+      headless:true,
+      timeout:8000,
+      executablePath:env.PROMO_V4_CHROMIUM_PATH || undefined
+    });
+  }, '서버에서 Chromium을 실행하지 못했습니다. 브라우저 설치와 실행 경로를 확인해 주세요.', 503, 'V4_CHROMIUM_FAILED');
   try {
     const context = await browser.newContext({javaScriptEnabled:false,serviceWorkers:'block',acceptDownloads:false});
     await context.route('**/*', async route => {
@@ -47,7 +55,8 @@ export async function collectSite(value, env = process.env, allowedHosts) {
       } catch { await route.abort().catch(() => {}); }
     });
     const page = await context.newPage();
-    const response = await page.goto(url.href,{waitUntil:'load',timeout:17000});
+    const response = await runStage(() => page.goto(url.href,{waitUntil:'load',timeout:17000}),
+      'Chromium은 실행됐지만 대상 페이지를 불러오지 못했습니다. 공개 HTML 페이지의 최종 URL을 확인해 주세요.', 502, 'V4_NAVIGATION_FAILED');
     if (!response?.ok()) throw fail('페이지를 열 수 없습니다. 공개 HTML 페이지의 최종 URL을 확인해 주세요.');
     const snapshots = {};
     for (const width of [1440, 768, 390]) {
@@ -68,8 +77,11 @@ export async function collectSite(value, env = process.env, allowedHosts) {
       }
     }
     return {url:url.href,title:desktop.title,candidates};
+  } catch (error) {
+    if (error.statusCode) throw error;
+    throw fail('Chromium에서 페이지 구조를 분석하지 못했습니다.', 502, 'V4_ANALYSIS_FAILED');
   } finally {
-    await browser.close();
+    await browser.close().catch(() => {});
   }
 }
 
