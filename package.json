@@ -7,7 +7,7 @@
   },
   "scripts": {
     "test": "node scripts/run-tests.js",
-    "build": "pnpm run build:token-policy && pnpm run build:documents && pnpm run build:admin && pnpm run build:visual-editor && pnpm run build:nuxt-runtime",
+    "build": "node scripts/stage-v4-chromium.mjs && pnpm run build:token-policy && pnpm run build:documents && pnpm run build:admin && pnpm run build:visual-editor && pnpm run build:nuxt-runtime",
     "build:documents": "node scripts/build-document-library.mjs",
     "build:admin": "vite build --config admin-app/vite.config.js",
     "build:visual-editor": "vite build --config visual-editor/vite.config.js",

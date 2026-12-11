@@ -18,6 +18,7 @@ node_modules/
 
 # Local review and presentation build artifacts.
 /output/
+/runtime-assets/v4-chromium/
 /tmp/pdfs/ai-week-final-review/
 /tmp/presentations/
 

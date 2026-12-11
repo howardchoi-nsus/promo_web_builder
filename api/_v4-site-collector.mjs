@@ -1,6 +1,7 @@
 import {lookup} from 'node:dns/promises';
 import {get} from 'node:https';
 import {randomUUID} from 'node:crypto';
+import {resolve} from 'node:path';
 import remotePolicy from './_safe-remote-image.js';
 
 function fail(message, statusCode = 422, code) {
@@ -37,7 +38,8 @@ export async function collectSite(value, env = process.env, allowedHosts) {
     return chromium.launch({
       headless:true,
       timeout:8000,
-      executablePath:env.PROMO_V4_CHROMIUM_PATH || (bundled ? await bundled.executablePath() : undefined),
+      executablePath:env.PROMO_V4_CHROMIUM_PATH ||
+        (bundled ? await bundled.executablePath(resolve('runtime-assets/v4-chromium')) : undefined),
       ...(bundled ? {args:bundled.args} : {})
     });
   }, '서버에서 Chromium을 실행하지 못했습니다. 브라우저 설치와 실행 경로를 확인해 주세요.', 503, 'V4_CHROMIUM_FAILED');

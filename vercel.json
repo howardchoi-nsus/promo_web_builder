@@ -5,7 +5,7 @@
   "functions": {
     "api/admin-v4-site-references.js": {
       "maxDuration": 45,
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+      "includeFiles": "runtime-assets/v4-chromium/**"
     },
     "api/promo-page-section-design.js": {
       "maxDuration": 300
