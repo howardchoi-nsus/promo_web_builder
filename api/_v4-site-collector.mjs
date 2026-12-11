@@ -7,10 +7,10 @@ function fail(message, statusCode = 422) {
   return Object.assign(new Error(message), {statusCode});
 }
 
-export async function collectSite(value, env = process.env) {
+export async function collectSite(value, env = process.env, allowedHosts) {
   let url;
   try { url = new URL(value); } catch { throw fail('유효한 HTTPS 주소를 입력해 주세요.'); }
-  const hosts = (env.PROMO_V4_CAPTURE_HOSTS || '').split(',').map(host => host.trim().toLowerCase());
+  const hosts = allowedHosts ?? (env.PROMO_V4_CAPTURE_HOSTS || '').split(',').map(host => host.trim().toLowerCase());
   if (url.protocol !== 'https:' || url.username || url.password || url.port || !hosts.includes(url.hostname) ||
       !/^(?:[a-z0-9-]+\.)+[a-z][a-z0-9-]+$/.test(url.hostname)) {
     throw fail('수집이 허용된 공개 HTTPS 호스트를 사용해 주세요.');

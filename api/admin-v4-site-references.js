@@ -2,6 +2,18 @@ const {randomUUID} = require('node:crypto');
 const {resolveAdminOwner} = require('./_promo-admin-auth');
 const {getSql} = require('./_prompt-template-store');
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const hostname = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$/;
+
+async function captureHosts(sql, ownerSubject, managed) {
+  const hosts = new Map((process.env.PROMO_V4_CAPTURE_HOSTS || '').split(',')
+    .map(host => host.trim().toLowerCase()).filter(host => hostname.test(host))
+    .map(host => [host,true]));
+  if (managed) {
+    const rows = await sql`select host,enabled from promo_v4_capture_hosts where owner_subject=${ownerSubject}`;
+    for (const row of rows) hosts.set(row.host,row.enabled);
+  }
+  return [...hosts].sort(([a],[b]) => a.localeCompare(b)).map(([host,enabled]) => ({host,enabled}));
+}
 
 module.exports = async function handler(req,res) {
   res.setHeader('Cache-Control','private, no-store');
@@ -14,19 +26,33 @@ module.exports = async function handler(req,res) {
     const sql = getSql();
     const [ready] = await sql`select to_regclass('public.promo_v4_design_elements') is not null as ready`;
     if (!ready?.ready) return res.status(503).json({error:'DB migration 104를 먼저 적용해 주세요.'});
+    const [hostSchema] = await sql`select to_regclass('public.promo_v4_capture_hosts') is not null as ready`;
+    const managed = Boolean(hostSchema?.ready);
     if (req.method === 'GET') {
       const elements = await sql`select e.element, e.saved_at as "savedAt", c.report->>'url' as url
         from promo_v4_design_elements e join promo_v4_site_captures c on c.id=e.capture_id
         where c.owner_subject=${ownerSubject} order by e.saved_at desc,e.id limit 100`;
-      return res.json({elements});
+      return res.json({elements,managed,hosts:await captureHosts(sql,ownerSubject,managed)});
     }
     if (String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json') {
       return res.status(415).json({error:'JSON 요청이 필요합니다.'});
     }
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
+    if (body.action === 'set-host') {
+      if (!managed) return res.status(503).json({error:'DB migration 105를 먼저 적용해 주세요.'});
+      const host = typeof body.host === 'string' ? body.host.trim().toLowerCase() : '';
+      if (host.length > 253 || !hostname.test(host) || typeof body.enabled !== 'boolean') {
+        return res.status(422).json({error:'경로 없이 호스트 이름만 입력해 주세요.'});
+      }
+      await sql`insert into promo_v4_capture_hosts (owner_subject,host,enabled)
+        values (${ownerSubject},${host},${body.enabled})
+        on conflict (owner_subject,host) do update set enabled=excluded.enabled,updated_at=now()`;
+      return res.json({hosts:await captureHosts(sql,ownerSubject,managed)});
+    }
     if (body.action === 'collect' && typeof body.url === 'string' && body.url.length <= 2048) {
       const {collectSite} = await import('./_v4-site-collector.mjs');
-      const report = await collectSite(body.url.trim());
+      const hosts = await captureHosts(sql,ownerSubject,managed);
+      const report = await collectSite(body.url.trim(),process.env,hosts.filter(row => row.enabled).map(row => row.host));
       const captureId = randomUUID();
       await sql`insert into promo_v4_site_captures (id,owner_subject,report)
         values (${captureId}::uuid,${ownerSubject},${JSON.stringify(report)}::jsonb)`;
