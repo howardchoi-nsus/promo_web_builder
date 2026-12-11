@@ -1,5 +1,6 @@
 import PromptBenchmarkManager from "./components/PromptBenchmarkManager.vue";
 import WorkLogManager from "./components/WorkLogManager.vue";
+import V4SiteReferences from "./components/V4SiteReferences.vue";
 import * as VueRuntime from "vue/dist/vue.esm-bundler.js";
 import { resolveAdminShell } from "./shell-contract.mjs";
 import TemplateLayoutManager from "./components/TemplateLayoutManager.vue";
@@ -26,6 +27,7 @@ import PromptSkillBindings from "./components/PromptSkillBindings.vue";
 resolveAdminShell(document);
 globalThis.PromoAdminBenchmarks=Object.freeze({component:PromptBenchmarkManager});
 globalThis.PromoAdminWorkLogs=Object.freeze({component:WorkLogManager});
+globalThis.PromoAdminV4=Object.freeze({component:V4SiteReferences});
 globalThis.PromoAdminSkills=Object.freeze({manager:AgentSkillManager,bindings:PromptSkillBindings});
 globalThis.Vue = VueRuntime;
 globalThis.PromoAdminTemplateLayout = Object.freeze({

@@ -765,6 +765,7 @@
               >프롬프트 변수 관리</button>
               <button class="admin-tab" :class="{active:adminTab==='prompt-benchmarks'}" type="button" role="tab" :aria-selected="adminTab==='prompt-benchmarks'" @click="selectAdminTab('prompt-benchmarks')">모델·프롬프트 비교</button>
               <button class="admin-tab" :class="{active:adminTab==='work-logs'}" type="button" role="tab" :aria-selected="adminTab==='work-logs'" @click="selectAdminTab('work-logs')">작업 로그</button>
+              <button class="admin-tab" :class="{active:adminTab==='v4-playwright'}" type="button" role="tab" :aria-selected="adminTab==='v4-playwright'" @click="selectAdminTab('v4-playwright')">V4 Playwright</button>
               <button class="admin-tab" :class="{active:adminTab==='agent-skills'}" type="button" role="tab" :aria-selected="adminTab==='agent-skills'" @click="selectAdminTab('agent-skills')">스킬 관리</button>
               <button
                 class="admin-tab"
@@ -848,6 +849,7 @@
 
             <section v-if="adminTab === 'prompt-benchmarks'" class="admin-panel"><prompt-benchmark-manager></prompt-benchmark-manager></section>
             <section v-if="adminTab === 'work-logs'" class="admin-panel"><work-log-manager></work-log-manager></section>
+            <section v-if="adminTab === 'v4-playwright'" class="admin-panel"><v4-site-references></v4-site-references></section>
             <section v-show="adminTab === 'agent-skills'" class="admin-panel"><agent-skill-manager></agent-skill-manager></section>
             <section v-show="adminTab === 'prompt-variables'" class="admin-panel">
               <prompt-variable-manager></prompt-variable-manager>

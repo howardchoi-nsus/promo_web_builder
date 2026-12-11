@@ -1044,7 +1044,7 @@ const { createApp } = Vue;
 const initialSearchParams = new URLSearchParams(window.location.search);
 const initialView = initialSearchParams.get("view") === "admin" ? "prompts" : "builder";
 const requestedAdminTab = initialSearchParams.get("tab");
-const initialAdminTab = ["webhook", "llm-models", "llm", "agent-skills", "work-logs", "prompt-benchmarks", "prompt-variables", "layout-references", "component-generation", "components", "section-presets", "promo-form", "design-tokens", "i18n", "integrations", "audit"].includes(requestedAdminTab)
+const initialAdminTab = ["webhook", "llm-models", "llm", "agent-skills", "work-logs", "prompt-benchmarks", "prompt-variables", "layout-references", "component-generation", "components", "section-presets", "promo-form", "design-tokens", "i18n", "integrations", "audit", "v4-playwright"].includes(requestedAdminTab)
   ? requestedAdminTab
   : "promo-form";
 
@@ -2385,7 +2385,7 @@ const adminApp = createApp({
     },
 
     selectAdminTab(tab) {
-      if (!["webhook", "llm-models", "llm", "agent-skills", "work-logs", "prompt-benchmarks", "prompt-variables", "layout-references", "component-generation", "components", "section-presets", "promo-form", "design-tokens", "i18n", "integrations", "audit"].includes(tab)) return;
+      if (!["webhook", "llm-models", "llm", "agent-skills", "work-logs", "prompt-benchmarks", "prompt-variables", "layout-references", "component-generation", "components", "section-presets", "promo-form", "design-tokens", "i18n", "integrations", "audit", "v4-playwright"].includes(tab)) return;
       if (tab === "promo-form" && !this.templateLayoutManagementEnabled) {
         this.setStatus("템플릿·페이지 레이아웃 관리는 비활성화되었습니다.");
         return;
@@ -7429,5 +7429,6 @@ adminApp.component("component-generation-workspace", window.PromoAdminComponentG
 adminApp.component("render-spec-editor", window.PromoAdminComponentGeneration.renderSpecEditor);
 adminApp.component("directus-integration-settings", window.PromoAdminIntegrations.directusSettings);
 adminApp.component("layout-reference-manager", window.PromoAdminLayoutReferences.component);
+if (window.PromoAdminV4) adminApp.component("v4-site-references", window.PromoAdminV4.component);
 const localeReady = window.PromoI18n?.init?.() || Promise.resolve();
 localeReady.finally(() => adminApp.mount("#app"));

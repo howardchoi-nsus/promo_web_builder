@@ -3,6 +3,9 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "functions": {
+    "api/admin-v4-site-references.js": {
+      "maxDuration": 45
+    },
     "api/promo-page-section-design.js": {
       "maxDuration": 300
     },
