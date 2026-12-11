@@ -31,10 +31,14 @@ export async function collectSite(value, env = process.env, allowedHosts) {
   let requests = 0;
   const browser = await runStage(async () => {
     const {chromium} = await import('playwright');
+    const bundled = env.VERCEL === '1' && !env.PROMO_V4_CHROMIUM_PATH
+      ? (await import('@sparticuz/chromium')).default
+      : null;
     return chromium.launch({
       headless:true,
       timeout:8000,
-      executablePath:env.PROMO_V4_CHROMIUM_PATH || undefined
+      executablePath:env.PROMO_V4_CHROMIUM_PATH || (bundled ? await bundled.executablePath() : undefined),
+      ...(bundled ? {args:bundled.args} : {})
     });
   }, '서버에서 Chromium을 실행하지 못했습니다. 브라우저 설치와 실행 경로를 확인해 주세요.', 503, 'V4_CHROMIUM_FAILED');
   try {

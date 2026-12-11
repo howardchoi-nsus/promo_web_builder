@@ -4,7 +4,8 @@
   "trailingSlash": false,
   "functions": {
     "api/admin-v4-site-references.js": {
-      "maxDuration": 45
+      "maxDuration": 45,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
     },
     "api/promo-page-section-design.js": {
       "maxDuration": 300
